@@ -1,40 +1,22 @@
 # k4hveci.info
 
-K4hveci kişisel site yüzeyi — **System Atlas v9.2**.
+K4hveci kişisel sitesi. GitHub Pages üzerinde, bağımlılıksız HTML, CSS ve JavaScript.
 
-Canlı adres: https://k4hveci.info/  
-GitHub Pages: https://k4hvecii.github.io/
+## Nasıl çalışır
 
-## v9.2 otomatik veri + denge
-
-v9 sadece renk/tipografi değişikliği değil; sitenin bilgi mimarisi yeniden kuruldu.
-
-- hero içinde interaktif system map
-- map üzerindeki node'lar doğrudan ilgili sistem dosyasını açar
-- System Atlas bölümünde listeden sistem seçildiğinde sağdaki inspector canlı değişir
-- Build Path, çalışma yaklaşımını dört gerçek adıma böler
-- public GitHub alanı standart liste yerine farklı boyutlu repo mosaic kullanır
-- Coding Activity tek ekranda her şeyi göstermiyor; Observatory içindeki sekmelerden incelenir
-- desktop'ta bölüm rail'i ile sayfa konumu izlenir
-- tablet ve mobilde explorer, inspector, atlas map ve Observatory yeniden akar
-- ortak profile/system/stack/activity data mimarisi korunur
-- TR / EN ve reduced-motion korunur
-- bağımlılıksız HTML/CSS/JS ve GitHub Pages
+- Profil, sistemler, stack ve aktivite [k4hvecii/k4hvecii](https://github.com/k4hvecii/k4hvecii) reposundaki `data/*.json` dosyalarından okunur. Site kodunda bu bilgiler kopyalanmaz.
+- Kupadaki her kahve pikseli son 28 gündeki bir GitHub katkısıdır. Kupa 47 pikselde dolar.
+- Repo kartları GitHub API'den gelir. Açıklaması olmayan repolarda README özetlenir.
+- Kupa, ikonlar ve başlık fontu `assets/js/pixels.js` içinde çizilir. Yeni bir sistem ikonu için `ICONS` listesine sistemin `id` değeriyle 12x12 çizim ekle.
+- Kahve renkleri yalnızca veride kullanılır; geri kalan her şey logonun siyah beyazıdır.
 
 ## Yerel çalıştırma
 
-python -m http.server 8000
+    python -m http.server 8000
 
-## Doğrulama
+## Doğrulama ve görseller
 
-node scripts/validate.mjs
+    node scripts/validate.mjs
+    python scripts/render-icons.py
 
-
-### Otomatik veri davranışı
-
-- System Map ve Atlas listesi `data/systems.json` içeriğinden otomatik oluşturulur.
-- Inspector bilgi alanları tek sistem kaynağından gelir; site kodunda sistem adı kopyalanmaz.
-- Public repo kartları GitHub API ile canlı oluşur.
-- GitHub description boşsa README içeriğinden otomatik kısa özet çıkarılır.
-- Repo sayısına göre mosaic yerleşimi otomatik dengelenir.
-- Activity verisi profil workflow tarafından 6 saatte bir yenilenir.
+CSS veya JS değiştiğinde `index.html` ve `service-worker.js` içindeki sürümü birlikte artır.

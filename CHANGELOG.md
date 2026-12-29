@@ -1,3 +1,11 @@
+## v10.0.0 — Pixel mug
+
+- Site logonun pixel-art diliyle baştan tasarlandı; başlıklar aynı ızgarada çizilen bir fontla yazılıyor.
+- Kupa, son 28 günün GitHub katkılarıyla doluyor.
+- Aktivite ve stack bölümlerinin yüklenmesini engelleyen sistem sekmesi hatası giderildi.
+- Observatory sekmeleri kaldırıldı; harita, günler ve diller tek ekranda.
+- Favicon, uygulama ikonları, paylaşım görseli, 404, offline ve yasal sayfalar yenilendi.
+
 ## v3.2.0 — Custom domain
 
 - Ana adres `https://k4hveci.info/` olarak güncellendi.

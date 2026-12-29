@@ -1,69 +1,284 @@
-const $=(s,r=document)=>r.querySelector(s);const $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-const DATA="https://raw.githubusercontent.com/k4hvecii/k4hvecii/main/data",USER="k4hvecii",DATA_KEY="k4.atlas.v9.data",GH_KEY="k4.atlas.v9.github";
-const DATA_TTL=300000,GH_TTL=900000;let language=store.get("k4.lang")||"tr",k4Data=null,activityData=null,githubData=null,selectedSystem="flask";
-const lang=$("#lang-toggle"),repoList=$("#repo-list"),activityUpdated=$("#activity-updated"),activityStatGrid=$("#activity-stat-grid"),activityHeatmap=$("#activity-heatmap"),activityVelocity=$("#activity-velocity"),activityMini=$("#activity-mini"),activityLanguages=$("#activity-languages"),activityWeekdays=$("#activity-weekdays"),stackBoard=$("#stack-board");
-$("#year").textContent=new Date().getFullYear();
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-function translate(){document.documentElement.lang=language;$$("[data-tr][data-en]").forEach(n=>n.textContent=n.dataset[language]||n.textContent);if(lang)lang.textContent=language.toUpperCase()}
-function readCache(key,ttl){try{const raw=store.get(key);if(!raw)return null;const x=JSON.parse(raw);return Date.now()-Number(x.savedAt||0)<=ttl?x.value:null}catch{return null}}
-function saveCache(key,value){store.set(key,JSON.stringify({savedAt:Date.now(),value}))}
-function number(v){return new Intl.NumberFormat(language==="tr"?"tr-TR":"en-US").format(Number(v||0))}
-function formatDate(v){if(!v)return"—";const d=new Date(v);if(Number.isNaN(d.getTime()))return"—";return new Intl.DateTimeFormat(language==="tr"?"tr-TR":"en-US",{day:"2-digit",month:"short",year:"numeric"}).format(d)}
-function tag(v){const b=document.createElement("b");b.textContent=v;return b}
+const DATA = "https://raw.githubusercontent.com/k4hvecii/k4hvecii/main/data";
+const USER = "k4hvecii";
+const DATA_KEY = "k4.v10.data";
+const REPO_KEY = "k4.v10.repos";
+const DATA_TTL = 5 * 60 * 1000;
+const REPO_TTL = 15 * 60 * 1000;
 
-function renderProfile(){const p=k4Data?.profile;if(!p)return;const map={"#hero-name":p.name||"K4HVE.CI","#hero-tagline":language==="tr"?"Discord sistemleri, backend araçları ve Linux altyapısı geliştiriyorum.":p.tagline,"#hero-principle":language==="tr"?"Bu site bir vitrin değil; içeride ne olduğunu kurcalayabileceğin bir harita.":"This is not a showcase page; it is a map you can explore.","#hero-mode":p.mode,"#hero-focus":p.focus,"#hero-runtime":p.runtime};Object.entries(map).forEach(([q,v])=>{const n=$(q);if(n&&v)n.textContent=v});const mail=$("#contact-mail");if(mail&&p.contact){mail.href="mailto:"+p.contact;mail.textContent=p.contact}}
-
-function systemSubtitle(system){return String(system.title||system.label||system.status||"system").replace(/^.*?\/\s*/,"").replace(/\s+/g," ").trim()}
-function renderSystemExplorer(){
-const systems=k4Data?.systems||[];if(!systems.length)return;
-if(!selectedSystem||!systems.some(x=>x.id===selectedSystem))selectedSystem=systems[0].id;
-const list=$("#system-list");
-if(list){const tabs=systems.map((system,index)=>{const btn=document.createElement("button");btn.type="button";btn.className="system-tab";btn.dataset.systemId=system.id;btn.setAttribute("role","tab");const no=document.createElement("span");no.textContent=String(index+1).padStart(2,"0");const copy=document.createElement("div"),name=document.createElement("strong"),small=document.createElement("small");name.textContent=system.name||system.title||system.id;small.textContent=systemSubtitle(system);copy.append(name,small);const arrow=document.createElement("i");arrow.textContent="↗";btn.append(no,copy,arrow);btn.addEventListener("click",()=>renderInspector(system.id));return btn});list.replaceChildren(...tabs)}
-const canvas=$("#map-canvas");
-if(canvas){canvas.replaceChildren();const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("preserveAspectRatio","none");Object.assign(svg.style,{position:"absolute",inset:"0",width:"100%",height:"100%",zIndex:"1",pointerEvents:"none"});const core=document.createElement("div");core.className="map-core";const coreName=document.createElement("span"),coreSmall=document.createElement("small");coreName.textContent="K4";coreSmall.textContent="core";core.append(coreName,coreSmall);const layer=document.createElement("div");Object.assign(layer.style,{position:"absolute",inset:"0",zIndex:"2"});systems.forEach((system,index)=>{const angle=(-135+(360/systems.length)*index)*Math.PI/180,x=50+34*Math.cos(angle),y=50+31*Math.sin(angle);const line=document.createElementNS("http://www.w3.org/2000/svg","line");line.setAttribute("x1","50");line.setAttribute("y1","50");line.setAttribute("x2",String(x));line.setAttribute("y2",String(y));line.style.stroke="var(--line-2)";line.style.strokeWidth=".22";svg.appendChild(line);const btn=document.createElement("button");btn.type="button";btn.className="map-node";btn.style.left=x+"%";btn.style.top=y+"%";btn.style.transform="translate(-50%,-50%)";const no=document.createElement("span"),name=document.createElement("strong"),small=document.createElement("small");no.textContent=String(index+1).padStart(2,"0");name.textContent=system.name||system.title||system.id;small.textContent=system.status||systemSubtitle(system);btn.append(no,name,small);btn.addEventListener("click",()=>{renderInspector(system.id);$("#atlas")?.scrollIntoView({behavior:"smooth",block:"start"})});layer.appendChild(btn)});canvas.append(svg,core,layer)}
-const summary=$(".atlas-map__bottom span:last-child");if(summary)summary.textContent=systems.length+" systems / "+Object.keys(k4Data?.stack||{}).length+" stack groups";
-renderInspector(selectedSystem);
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage is optional */ } },
+};
+function readCache(key, ttl) {
+  try {
+    const entry = JSON.parse(store.get(key));
+    return entry && Date.now() - entry.savedAt <= ttl ? entry.value : null;
+  } catch { return null; }
 }
-function renderInspector(id){
-const systems=k4Data?.systems||[],system=systems.find(x=>x.id===id)||systems[0];if(!system)return;selectedSystem=system.id;const index=systems.indexOf(system)+1;
-$("#inspector-index").textContent=String(index).padStart(2,"0")+" / "+String(system.id).toUpperCase();$("#inspector-status").textContent=system.status||"active";$("#inspector-title").textContent=system.name||system.title||system.id;$("#inspector-description").textContent=language==="tr"?(system.description_tr||system.description):(system.description_en||system.description);$("#inspector-purpose").textContent=system.title||system.label||"system";$("#inspector-visibility").textContent=system.visibility||"private";$("#inspector-status-text").textContent=system.status||"active";$("#inspector-count").textContent=String(index).padStart(2,"0")+" / "+String(systems.length).padStart(2,"0");
-const tags=$("#inspector-tags");if(tags)tags.replaceChildren(...(system.stack||[]).map(tag));$(".system-tab").forEach(btn=>{const active=btn.dataset.systemId===system.id;btn.classList.toggle("is-active",active);btn.setAttribute("aria-selected",active?"true":"false")});
-}
-function setupSystemControls(){}
+const saveCache = (key, value) => store.set(key, JSON.stringify({ savedAt: Date.now(), value }));
 
-function renderStack(){if(!stackBoard||!k4Data?.stack)return;const rows=Object.entries(k4Data.stack).map(([key,values])=>{const row=document.createElement("div");row.className="stack-row";const label=document.createElement("span");label.textContent=key;const list=document.createElement("div");values.forEach(v=>{const b=document.createElement("b");b.textContent=v;list.appendChild(b)});row.append(label,list);return row});stackBoard.replaceChildren(...rows)}
+let language = store.get("k4.lang") === "en" ? "en" : "tr";
+let data = null;
+let repos = null;
+let failed = { data: false, repos: false };
+let selected = null;
 
-function decodeReadme(content){try{const binary=atob(String(content||"").replace(/\s/g,""));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes)}catch{return""}}
-function cleanMarkdown(text){return String(text||"").replace(/!\[[^\]]*\]\([^)]+\)/g,"").replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/[*_~]/g,"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim()}
-function summarizeReadme(markdown){const lines=String(markdown||"").replace(/\r/g,"").split("\n");let inCode=false,paragraph=[];for(const raw of lines){const line=raw.trim();if(line.startsWith("```")){inCode=!inCode;continue}if(inCode)continue;if(!line){if(paragraph.length){const text=cleanMarkdown(paragraph.join(" "));if(text.length>=24)return text.length>210?text.slice(0,207).trim()+"…":text;paragraph=[]}continue}if(/^#{1,6}\s/.test(line)||/^!\[/.test(line)||/^\[!\[/.test(line)||/^\|/.test(line)||/^[-*_]{3,}$/.test(line)||/^[-*+]\s/.test(line)||/^\d+\.\s/.test(line)||/^>/.test(line))continue;paragraph.push(line)}const text=cleanMarkdown(paragraph.join(" "));return text.length>=24?(text.length>210?text.slice(0,207).trim()+"…":text):""}
-async function enrichRepo(repo,headers){if(repo.description)return {...repo,auto_description:repo.description};try{const response=await fetch("https://api.github.com/repos/"+USER+"/"+encodeURIComponent(repo.name)+"/readme",{headers});if(!response.ok)throw new Error("readme");const body=await response.json(),summary=summarizeReadme(decodeReadme(body.content));if(summary)return {...repo,auto_description:summary}}catch{}return {...repo,auto_description:"Public GitHub repository: "+repo.name.replace(/[-_]+/g," ")}}
-function renderGitHubStats(){if(!githubData?.user)return;$("#stat-repos").textContent=String(githubData.repos?.length??githubData.user.public_repos??"—");$("#stat-followers").textContent=String(githubData.user.followers??"—");const latest=(githubData.repos||[]).map(r=>r.pushed_at).filter(Boolean).sort().at(-1);$("#stat-push").textContent=formatDate(latest)}
-function makeMeta(v){const x=document.createElement("span");x.textContent=v;return x}
-function renderRepos(){if(!repoList||!githubData?.repos)return;const count=githubData.repos.length;const cards=githubData.repos.map((r,i)=>{const a=document.createElement("a");a.className="repo-card reveal";a.href=r.html_url;a.target="_blank";a.rel="noopener noreferrer";if(innerWidth>1180){let span=4;if(count===1)span=12;else if(count===2||count===4)span=6;else if(count===5)span=i<2?6:4;else if(count===6)span=4;a.style.gridColumn="span "+span}const top=document.createElement("div");top.className="repo-card-top";const left=document.createElement("span");left.textContent=String(i+1).padStart(2,"0")+" / PUBLIC";const arrow=document.createElement("span");arrow.textContent="↗";top.append(left,arrow);const title=document.createElement("h3");title.textContent=r.name||"repository";const desc=document.createElement("p");desc.textContent=r.auto_description||r.description||(language==="tr"?"README özeti yükleniyor…":"Loading README summary…");const meta=document.createElement("div");meta.className="repo-card-meta";meta.append(makeMeta(r.language||"code"),makeMeta("★ "+Number(r.stargazers_count||0)),makeMeta("fork "+Number(r.forks_count||0)));a.append(top,title,desc,meta);return a});repoList.replaceChildren(...cards);observeReveal(cards);attachGlow(cards)}
-
-function stat(label,value,note=""){const d=document.createElement("div");d.className="activity-stat";const l=document.createElement("span");l.textContent=label;const s=document.createElement("strong");s.textContent=value;const m=String(value).match(/^(-?\d+(?:\.\d+)?)(.*)$/);if(m){s.dataset.target=m[1];s.dataset.suffix=m[2]||"";s.dataset.dec=m[1].includes(".")?String(m[1].split(".")[1].length):"0"}d.append(l,s);if(note){const small=document.createElement("small");small.textContent=note;d.appendChild(small)}return d}
-function renderHeatmap(days){if(!activityHeatmap)return;const groups=new Map();(days||[]).forEach(day=>{const d=new Date(day.date+"T00:00:00Z"),sun=new Date(d);sun.setUTCDate(d.getUTCDate()-d.getUTCDay());const key=sun.toISOString().slice(0,10);if(!groups.has(key))groups.set(key,Array(7).fill(null));groups.get(key)[d.getUTCDay()]=day});const weeks=[...groups.values()].slice(-53),max=Math.max(0,...(days||[]).map(d=>Number(d.count||0)));const lev=c=>{if(!c||max<=0)return 0;const r=c/max;return r<=.25?1:r<=.5?2:r<=.75?3:4};const cols=weeks.map(w=>{const col=document.createElement("div");col.className="heatmap-week";w.forEach(day=>{const i=document.createElement("i");i.className="heatmap-cell";const count=Number(day?.count||0);i.dataset.level=String(lev(count));i.title=day?day.date+": "+count+" contributions":"";col.appendChild(i)});return col});activityHeatmap.replaceChildren(...cols)}
-function renderActivity(){if(!activityData?.summary)return;const s=activityData.summary;if(activityUpdated)activityUpdated.textContent="sync / "+formatDate(activityData.generated_at);if(activityStatGrid)activityStatGrid.replaceChildren(stat("contributions",number(s.contributions),"365d"),stat("commits",number(s.commits),"365d"),stat("current streak",String(s.current_streak||0)+"d","best "+String(s.longest_streak||0)+"d"),stat("public repos",number(s.public_repos),number(s.stars)+" stars"),stat("avg / active day",String(s.avg_per_active_day??0),String(s.weekend_percentage||0)+"% weekend"),stat("most active",s.most_active_weekday||"—","weekday"));renderHeatmap(activityData.contribution_days||[]);if(activityVelocity){const v=s.velocity||{},arrow=v.trend==="up"?"↗":v.trend==="down"?"↘":"→",ratio=v.ratio==null?"new":Number(v.ratio).toFixed(2)+"×";const strong=document.createElement("strong");strong.textContent=arrow+" "+ratio;const span=document.createElement("span");span.textContent=String(v.recent_28d||0)+" / "+String(v.previous_28d||0);activityVelocity.replaceChildren(strong,span)}if(activityMini)activityMini.replaceChildren(stat("pull requests",String(s.pull_requests||0)),stat("reviews",String(s.reviews||0)),stat("issues",String(s.issues||0)),stat("followers",String(s.followers||0)));if(activityLanguages){const rows=(activityData.languages||[]).map(x=>{const row=document.createElement("div");row.className="language-row";const head=document.createElement("div"),name=document.createElement("span"),pct=document.createElement("span");name.textContent=x.name;pct.textContent=Number(x.percentage||0).toFixed(1)+"%";head.append(name,pct);const track=document.createElement("div");track.className="language-track";const fill=document.createElement("i");fill.style.width=Math.max(2,Number(x.percentage||0))+"%";fill.style.setProperty("--language-color",x.color||"#b7835d");track.appendChild(fill);row.append(head,track);return row});activityLanguages.replaceChildren(...rows)}if(activityWeekdays){const items=activityData.weekday_counts||[],max=Math.max(1,...items.map(x=>Number(x.count||0)));const bars=items.map(x=>{const wrap=document.createElement("div");wrap.className="weekday-bar";const i=document.createElement("i");i.style.height=Math.max(4,(Number(x.count||0)/max)*100)+"%";i.title=x.day+": "+x.count;const label=document.createElement("span");label.textContent=x.day;wrap.append(i,label);return wrap});activityWeekdays.replaceChildren(...bars)}observeCounters()}
-
-function setupActivityTabs(){$$(".activity-tab").forEach(btn=>btn.addEventListener("click",()=>{const view=btn.dataset.view;$$(".activity-tab").forEach(b=>{const active=b===btn;b.classList.toggle("is-active",active);b.setAttribute("aria-selected",active?"true":"false")});$$("[data-activity-view]").forEach(panel=>panel.classList.toggle("is-active",panel.dataset.activityView===view))}))}
-function applyAll(){translate();renderProfile();renderSystemExplorer();renderStack();renderGitHubStats();renderRepos();renderActivity()}
-lang?.addEventListener("click",()=>{language=language==="tr"?"en":"tr";store.set("k4.lang",language);applyAll()});
-
-async function loadShared(){const cached=readCache(DATA_KEY,DATA_TTL);if(cached){k4Data=cached.core;activityData=cached.activity;applyAll()}try{const names=["profile.json","systems.json","projects.json","stack.json","github-stats.json"],res=await Promise.all(names.map(n=>fetch(DATA+"/"+n+"?v="+Math.floor(Date.now()/300000),{cache:"no-store"})));if(!res.every(r=>r.ok))throw new Error("data");const [profile,systems,projects,stack,activity]=await Promise.all(res.map(r=>r.json()));k4Data={profile,systems,projects,stack};activityData=activity;saveCache(DATA_KEY,{core:k4Data,activity:activityData});applyAll()}catch{if(activityUpdated)activityUpdated.textContent="sync unavailable"}}
-async function loadGitHub(){
-const cached=readCache(GH_KEY,GH_TTL);if(cached){githubData=cached;renderGitHubStats();renderRepos()}
-try{const headers={Accept:"application/vnd.github+json"},[u,r]=await Promise.all([fetch("https://api.github.com/users/"+USER,{headers}),fetch("https://api.github.com/users/"+USER+"/repos?sort=updated&per_page=20",{headers})]);if(!u.ok||!r.ok)throw new Error("github");const user=await u.json(),all=await r.json(),repos=all.filter(x=>!x.fork&&!x.archived).slice(0,6);githubData={user,repos};renderGitHubStats();renderRepos();const enriched=await Promise.all(repos.map(repo=>enrichRepo(repo,headers)));githubData={user,repos:enriched};saveCache(GH_KEY,githubData);renderGitHubStats();renderRepos()}catch{if(!githubData&&repoList)repoList.innerHTML='<div class="repo-loading">GitHub data unavailable.</div>'}
+const t = (tr, en) => (language === "tr" ? tr : en);
+const locale = () => t("tr-TR", "en-US");
+const number = (value) => new Intl.NumberFormat(locale()).format(Number(value || 0));
+const shortDate = (day) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
 }
 
-const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");let revealObserver=null;
-function observeReveal(nodes=$$(".reveal")){if(reduced.matches||!("IntersectionObserver"in window)){nodes.forEach(n=>n.classList.add("is-visible"));return}if(!revealObserver)revealObserver=new IntersectionObserver((entries,obs)=>{entries.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add("is-visible");obs.unobserve(e.target)})},{threshold:.08,rootMargin:"0px 0px -7% 0px"});nodes.forEach(n=>{if(!n.classList.contains("is-visible"))revealObserver.observe(n)})}
-let counterObserver=null;function animateCounter(n){if(n.dataset.done)return;const target=Number(n.dataset.target);if(!Number.isFinite(target))return;n.dataset.done="1";const suffix=n.dataset.suffix||"",dec=Number(n.dataset.dec||0);if(reduced.matches){n.textContent=target.toFixed(dec)+suffix;return}const start=performance.now();function tick(now){const p=Math.min(1,(now-start)/700),e=1-Math.pow(1-p,3);n.textContent=(target*e).toFixed(dec)+suffix;if(p<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)}
-function observeCounters(){const nodes=$$("[data-target]:not([data-done])");if(!nodes.length)return;if(reduced.matches||!("IntersectionObserver"in window)){nodes.forEach(animateCounter);return}if(!counterObserver)counterObserver=new IntersectionObserver((entries,obs)=>{entries.forEach(e=>{if(!e.isIntersecting)return;animateCounter(e.target);obs.unobserve(e.target)})},{threshold:.55});nodes.forEach(n=>counterObserver.observe(n))}
-function attachGlow(nodes=$$(".repo-card,.inspector,.observatory,.atlas-map")){if(reduced.matches||!window.matchMedia("(hover:hover) and (pointer:fine)").matches)return;nodes.forEach(n=>{if(n.dataset.glow)return;n.dataset.glow="1";n.addEventListener("pointermove",e=>{const r=n.getBoundingClientRect();n.style.setProperty("--mx",(e.clientX-r.left)+"px");n.style.setProperty("--my",(e.clientY-r.top)+"px")},{passive:true})})}
-function setupNav(){if(!("IntersectionObserver"in window))return;const topLinks=$$(".nav a[href^='#']"),railLinks=$$(".chapter-rail a[href^='#']"),links=[...topLinks,...railLinks],sections=[...new Set(links.map(l=>$(l.getAttribute("href"))).filter(Boolean))];const obs=new IntersectionObserver(entries=>{const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(!visible)return;links.forEach(l=>l.classList.toggle("is-active",l.getAttribute("href")==="#"+visible.target.id))},{rootMargin:"-28% 0px -62% 0px",threshold:[.05,.25,.5]});sections.forEach(s=>obs.observe(s))}
-function setupProgress(){const bar=$("#scroll-progress");if(!bar)return;let lock=false;function update(){const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);bar.style.transform="scaleX("+Math.min(1,Math.max(0,scrollY/max))+")";lock=false}addEventListener("scroll",()=>{if(lock)return;lock=true;requestAnimationFrame(update)},{passive:true});update()}
-function setupAura(){const aura=$("#cursor-aura");if(!aura||reduced.matches||!window.matchMedia("(hover:hover) and (pointer:fine)").matches)return;let tx=-500,ty=-500,x=tx,y=ty;addEventListener("pointermove",e=>{tx=e.clientX-180;ty=e.clientY-180;aura.classList.add("is-visible")},{passive:true});document.documentElement.addEventListener("mouseleave",()=>aura.classList.remove("is-visible"));function frame(){x+=(tx-x)*.13;y+=(ty-y)*.13;aura.style.transform="translate3d("+x+"px,"+y+"px,0)";requestAnimationFrame(frame)}frame()}
+function translate() {
+  document.documentElement.lang = language;
+  $$("[data-tr][data-en]").forEach((node) => {
+    const text = node.dataset[language];
+    if (node.hasAttribute("data-pixel")) Pixels.setText(node, text, language);
+    else node.textContent = text;
+  });
+  const toggle = $("#lang-toggle");
+  toggle.textContent = t("EN", "TR");
+  toggle.setAttribute("aria-label", t("Switch to English", "Türkçeye geç"));
+}
 
-translate();setupActivityTabs();observeReveal();attachGlow();setupNav();setupProgress();setupAura();loadShared();loadGitHub();
-if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+/* Mug */
+function renderMug() {
+  const days = (data?.activity.contribution_days || []).slice(-28);
+  const pours = days.flatMap((day) => Array(Number(day.count) || 0).fill(day.date));
+  const total = pours.length;
+  const counts = Object.fromEntries(days.map((day) => [day.date, day.count]));
+  const caption = $("#mug-caption");
+  const summary = () => {
+    if (!data) return failed.data ? t("Katkı verisi alınamadı.", "Couldn't load contributions.") : t("Kupa doluyor…", "Pouring…");
+    if (!total) return t("Kupa boş. 28 gündür katkı yok.", "Mug's empty. No contributions in 28 days.");
+    if (total >= Pixels.capacity) return t(`Kupa dolu: 28 günde ${total} katkı.`, `Mug's full: ${total} contributions in 28 days.`);
+    return t(`28 günde ${total} katkı, her piksel bir tane.`, `${total} contributions in 28 days, one pixel each.`);
+  };
+  const point = (day) => {
+    caption.textContent = day ? t(`${shortDate(day)}: ${counts[day]} katkı`, `${shortDate(day)}: ${counts[day]} contribution${counts[day] === 1 ? "" : "s"}`) : summary();
+  };
+  $("#mug").replaceChildren(Pixels.mug(pours, point));
+  caption.textContent = summary();
+}
+
+/* Systems */
+function renderSystems() {
+  const systems = data?.systems || [];
+  if (!systems.length) {
+    if (failed.data) $("#inspector-description").textContent = t("Sistem verisi alınamadı. Sayfayı yenileyip tekrar dene.", "Couldn't load the systems. Reload to try again.");
+    return;
+  }
+  if (!systems.some((s) => s.id === selected)) selected = systems[0].id;
+  $("#system-list").replaceChildren(...systems.map((system) => {
+    const tab = make("button", "system-tab");
+    tab.type = "button";
+    tab.id = `tab-${system.id}`;
+    tab.dataset.id = system.id;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", "system-inspector");
+    tab.append(Pixels.icon(system.id), make("span", "", system.name || system.title));
+    tab.addEventListener("click", () => select(system.id));
+    return tab;
+  }));
+  select(selected);
+}
+function select(id) {
+  const system = data.systems.find((s) => s.id === id);
+  selected = id;
+  $("#inspector-icon").replaceChildren(Pixels.icon(id));
+  $("#inspector-title").textContent = system.name || system.title;
+  $("#inspector-status").textContent = system.status || "";
+  $("#inspector-description").textContent = system[`description_${language}`] || system.description;
+  $("#inspector-tags").replaceChildren(...(system.stack || []).map((name) => make("li", "", name)));
+  $("#system-inspector").setAttribute("aria-labelledby", `tab-${id}`);
+  $$(".system-tab").forEach((tab) => {
+    const active = tab.dataset.id === id;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+}
+$("#system-list").addEventListener("keydown", (event) => {
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const tabs = $$(".system-tab");
+  const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
+  select(next.dataset.id);
+  next.focus();
+});
+
+/* Activity */
+function squares(filled, total) {
+  const bar = make("span", "squares");
+  bar.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < total; i++) bar.append(make("i", i < filled ? "on" : ""));
+  return bar;
+}
+function bar(label, value, share) {
+  const row = make("div", "bar");
+  row.append(make("span", "", label), squares(share > 0 ? Math.max(1, Math.round(share * 20)) : 0, 20), make("span", "bar-value", value));
+  return row;
+}
+function figure(value, label) {
+  const wrap = make("div");
+  const strong = make("dd");
+  Pixels.setText(strong, value, language);
+  wrap.append(make("dt", "", label), strong);
+  return wrap;
+}
+function renderActivity() {
+  if (!data) {
+    if (failed.data) $("#activity-updated").textContent = t("Aktivite verisi alınamadı. Sayfayı yenileyip tekrar dene.", "Couldn't load activity. Reload to try again.");
+    return;
+  }
+  const { summary, contribution_days: days = [], weekday_counts: weekdays = [], languages = [] } = data.activity;
+  $("#activity-figures").replaceChildren(
+    figure(number(summary.contributions), t("son 365 günde katkı", "contributions in 365 days")),
+    figure(`${summary.weekend_percentage || 0}%`, t("hafta sonu yapılan", "made on weekends")),
+    figure(String(summary.longest_streak || 0), t("gün, en uzun seri", "days, longest streak")),
+    figure(String(summary.velocity?.recent_28d || 0), t(`son 28 günde (önceki: ${summary.velocity?.previous_28d || 0})`, `in 28 days (previous: ${summary.velocity?.previous_28d || 0})`)),
+  );
+
+  const peak = Math.max(1, ...days.map((day) => day.count));
+  const heatmap = $("#activity-heatmap");
+  heatmap.replaceChildren(...days.map((day, i) => {
+    const cell = make("i");
+    if (i === 0) cell.style.gridRowStart = day.weekday + 1;
+    cell.dataset.level = day.count ? Math.min(4, 1 + Math.floor((3.999 * day.count) / peak)) : 0;
+    cell.title = t(`${shortDate(day.date)}: ${day.count} katkı`, `${shortDate(day.date)}: ${day.count} contributions`);
+    return cell;
+  }));
+  const scroller = $("#heatmap-scroll");
+  scroller.setAttribute("aria-label", t(`Katkı haritası: son 365 günde ${summary.contributions} katkı`, `Contribution map: ${summary.contributions} contributions in 365 days`));
+  scroller.scrollLeft = scroller.scrollWidth;
+
+  const busiest = Math.max(1, ...weekdays.map((day) => day.count));
+  // 2023-01-01 was a Sunday, matching the order of the data.
+  const dayName = (i) => new Intl.DateTimeFormat(locale(), { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + i)));
+  const week = weekdays.map((day, i) => bar(dayName(i), number(day.count), day.count / busiest));
+  $("#activity-weekdays").replaceChildren(...week.slice(1), ...week.slice(0, 1));
+  $("#activity-languages").replaceChildren(...languages.map((item) => bar(item.name, `${Math.round(item.percentage)}%`, item.percentage / 100)));
+}
+
+/* Stack */
+function renderStack() {
+  if (!data) return;
+  $("#stack-board").replaceChildren(...Object.entries(data.stack).map(([group, tools]) => {
+    const row = make("div");
+    row.append(make("dt", "", group), make("dd", "", tools.join(", ")));
+    return row;
+  }));
+}
+
+/* Repositories */
+function decodeReadme(content) {
+  const binary = atob(String(content || "").replace(/\s/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+}
+function summarizeReadme(markdown) {
+  const blocks = markdown.replace(/\r/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "").split(/\n\s*\n/);
+  for (const block of blocks) {
+    if (/^\s*(#|\||>|[-*+]\s|\d+\.\s|[-*_]{3,}\s*$)/.test(block)) continue;
+    const text = block.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/[*_~`]/g, "").replace(/\s+/g, " ").trim();
+    if (text.length >= 24) return text.length > 210 ? `${text.slice(0, 207).trim()}…` : text;
+  }
+  return "";
+}
+async function describe(repo) {
+  if (repo.description) return repo;
+  try {
+    const response = await fetch(`https://api.github.com/repos/${USER}/${encodeURIComponent(repo.name)}/readme`);
+    if (response.ok) return { ...repo, description: summarizeReadme(decodeReadme((await response.json()).content)) };
+  } catch { /* a missing summary is fine */ }
+  return repo;
+}
+function renderRepos() {
+  if (!repos) {
+    if (!failed.repos) return;
+    const link = make("a", "", "github.com/k4hvecii");
+    link.href = `https://github.com/${USER}`;
+    const note = make("p", "note", t("Repolar şu an alınamadı: ", "Couldn't load repositories right now: "));
+    note.append(link);
+    $("#repo-list").replaceChildren(note);
+    return;
+  }
+  $("#repo-list").replaceChildren(...repos.map((repo) => {
+    const card = make("a", "repo box");
+    card.href = `https://github.com/${USER}/${encodeURIComponent(repo.name)}`;
+    card.target = "_blank";
+    card.rel = "noopener noreferrer";
+    const body = make("div");
+    body.append(make("h3", "", repo.name));
+    if (repo.description) body.append(make("p", "", repo.description));
+    const meta = [repo.language, repo.stars ? t(`${repo.stars} yıldız`, `${repo.stars} star${repo.stars === 1 ? "" : "s"}`) : ""].filter(Boolean);
+    if (meta.length) body.append(make("p", "meta", meta.join(", ")));
+    card.append(Pixels.icon(repo.name), body);
+    return card;
+  }));
+}
+
+/* Loading */
+function renderData() {
+  renderMug();
+  renderSystems();
+  renderActivity();
+  renderStack();
+  const contact = data?.profile.contact;
+  if (contact) {
+    $("#contact-mail").href = `mailto:${contact}`;
+    $("#contact-mail").textContent = contact;
+  }
+}
+async function loadData() {
+  data = readCache(DATA_KEY, DATA_TTL);
+  if (!data) {
+    try {
+      const version = Math.floor(Date.now() / DATA_TTL);
+      const [profile, systems, stack, activity] = await Promise.all(["profile", "systems", "stack", "github-stats"].map(async (name) => {
+        const response = await fetch(`${DATA}/${name}.json?v=${version}`);
+        if (!response.ok) throw new Error(name);
+        return response.json();
+      }));
+      data = { profile, systems, stack, activity };
+      saveCache(DATA_KEY, data);
+    } catch { failed.data = true; }
+  }
+  renderData();
+}
+async function loadRepos() {
+  repos = readCache(REPO_KEY, REPO_TTL);
+  if (!repos) {
+    try {
+      const response = await fetch(`https://api.github.com/users/${USER}/repos?sort=updated&per_page=20`);
+      if (!response.ok) throw new Error("repos");
+      const own = (await response.json()).filter((repo) => !repo.fork && !repo.archived).slice(0, 6);
+      repos = await Promise.all(own.map((repo) => describe({ name: repo.name, description: repo.description, language: repo.language, stars: repo.stargazers_count })));
+      saveCache(REPO_KEY, repos);
+    } catch { failed.repos = true; }
+  }
+  renderRepos();
+}
+
+$("#lang-toggle").addEventListener("click", () => {
+  language = language === "tr" ? "en" : "tr";
+  store.set("k4.lang", language);
+  translate();
+  renderData();
+  renderRepos();
+});
+
+$("#year").textContent = new Date().getFullYear();
+Pixels.setText($(".wordmark"), "K4HVE.CI", "en");
+translate();
+renderMug();
+loadData();
+loadRepos();
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));

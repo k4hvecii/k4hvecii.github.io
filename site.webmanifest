@@ -1,10 +1,10 @@
 {
-  "name": "K4hveci — terminal açık",
+  "name": "K4hveci",
   "short_name": "K4hveci",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0705",
-  "theme_color": "#0a0705",
+  "background_color": "#131416",
+  "theme_color": "#131416",
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",
@@ -25,7 +25,7 @@
       "purpose": "any"
     }
   ],
-  "description": "Discord botları, backend sistemleri ve Linux servisleri. Kahve sıcak, terminal açık.",
+  "description": "Discord sistemleri, backend araçları ve Linux altyapısı.",
   "scope": "/",
   "categories": [
     "developer",
