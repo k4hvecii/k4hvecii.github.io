@@ -5,7 +5,7 @@
 }
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.72}
 ::selection{background:var(--coffee);color:var(--bg)}.wrap{width:min(860px,calc(100% - 40px));margin:0 auto;padding:46px 0 70px}
-.brand{display:inline-flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none;font-family:var(--mono);font-weight:700}.dot{display:none}.brand::before{content:"";width:32px;height:32px;background:url(../icons/favicon.svg)}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none;font-family:var(--mono);font-weight:700}.dot{display:none}.brand::before{content:"";width:36px;height:45px;background:url(../icons/logo.svg)}
 .hero{padding:64px 0 36px;border-bottom:1px solid var(--line);margin-bottom:0}.kicker{font-family:var(--mono);color:var(--coffee);font-size:.9rem;letter-spacing:0;text-transform:none}
 h1{font-size:clamp(2.6rem,7vw,4.8rem);line-height:1;margin:14px 0 18px;letter-spacing:-.02em;color:var(--cream)}.lead{max-width:720px;color:var(--muted);font-size:1.04rem}.meta{margin-top:20px;color:var(--dim);font-family:var(--mono);font-size:.88rem}
 .card{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:30px 0;margin:0}.card:last-of-type{border-bottom:0}h2{font-size:1.22rem;margin:0 0 12px;color:var(--cream)}

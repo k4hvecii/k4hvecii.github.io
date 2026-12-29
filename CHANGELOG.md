@@ -1,3 +1,7 @@
+## v10.1.0
+
+- Üst logo, favicon, uygulama ikonları ve paylaşım görseli logonun birebir çizimini kullanıyor.
+
 ## v10.0.0 — Pixel mug
 
 - Site logonun pixel-art diliyle baştan tasarlandı; başlıklar aynı ızgarada çizilen bir fontla yazılıyor.

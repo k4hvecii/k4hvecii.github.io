@@ -6,7 +6,7 @@ const required = [
   "index.html", "404.html", "offline.html", "privacy.html", "terms.html",
   "service-worker.js", "site.webmanifest", "robots.txt", "sitemap.xml",
   "assets/css/main.css", "assets/css/404.css", "assets/css/legal.css",
-  "assets/js/main.js", "assets/js/pixels.js", "assets/icons/favicon.svg", "assets/icons/apple-touch-icon.png",
+  "assets/js/main.js", "assets/js/pixels.js", "assets/icons/favicon.svg", "assets/icons/logo.svg", "assets/icons/apple-touch-icon.png",
   "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/images/og-k4-mug.png"
 ];
 
